@@ -617,6 +617,8 @@ def to_ontoportal_json(msdf: MappingSetDataFrame) -> List[Dict[str, Any]]:
             creators = metadata["creator_id"]
         else:
             creators = []
+        if isinstance(creators, str):
+            creators = creators.split("|")
 
         json_obj = {
             "classes": [

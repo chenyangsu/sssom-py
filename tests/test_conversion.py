@@ -1,6 +1,7 @@
 """Tests for conversion utilities."""
 
 import filecmp
+import io
 import json
 import logging
 import unittest
@@ -272,3 +273,26 @@ class SSSOMReadWriteTestSuite(unittest.TestCase):
             },
             result,
         )
+
+    def test_ontoportal_writer_parsed_creators(self) -> None:
+        """Test that creators read from a TSV column are not split into characters."""
+        tsv = (
+            "# curie_map:\n"
+            "#   HP: http://purl.obolibrary.org/obo/HP_\n"
+            "#   MP: http://purl.obolibrary.org/obo/MP_\n"
+            "#   orcid: https://orcid.org/\n"
+            "# mapping_set_id: https://example.org/test_id\n"
+            "# license: https://creativecommons.org/publicdomain/zero/1.0/\n"
+            "subject_id\tpredicate_id\tobject_id\tmapping_justification\tcreator_id\n"
+            "HP:0000001\tskos:exactMatch\tMP:0000001\tsemapv:ManualMappingCuration\t"
+            "orcid:0000-0001-9439-5346|orcid:0000-0002-7356-1779\n"
+            "HP:0000002\tskos:exactMatch\tMP:0000002\tsemapv:ManualMappingCuration\t"
+            "orcid:0000-0001-9439-5346\n"
+        )
+        msdf = parse_sssom_table(io.StringIO(tsv))
+        results = to_ontoportal_json(msdf)
+        self.assertEqual(
+            "orcid:0000-0001-9439-5346,orcid:0000-0002-7356-1779",
+            results[0]["source_contact_info"],
+        )
+        self.assertEqual("orcid:0000-0001-9439-5346", results[1]["source_contact_info"])
